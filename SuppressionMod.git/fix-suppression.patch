@@ -1,0 +1,31 @@
+*** a/src/main/java/ru/liko/suppressionmod/EnvironmentalSuppressionTracker.java
+--- b/src/main/java/ru/liko/suppressionmod/EnvironmentalSuppressionTracker.java
+@@
+-    @SubscribeEvent
+-    public static void onPlaySound(PlaySoundEvent event) {
+-        // ... текущая логика без безопасных проверок ...
+-    }
++    @SubscribeEvent
++    public static void onPlaySound(final PlaySoundEvent event) {
++        // Защита от NPE при вмешательстве других модов (пример: Explosion Overhaul).
++        if (event == null) return;
++
++        var orig = event.getSound();        // может быть null
++        var res  = event.getResultSound();  // может быть null
++
++        // Если звук уже заглушён или отсутствует — выходим.
++        if (res == null && orig == null) return;
++
++        // Берём актуальный инстанс звука и проверяем backing Sound.
++        var active = (res != null ? res : orig);
++        if (active == null || active.getSound() == null) {
++            return; // ранний выход — не лезем в null
++        }
++
++        // >>> здесь дальше твоя логика подавления <<<
++        // Пример: чтобы полностью заглушить звук, корректно зануляем результат:
++        // event.setResultSound(null);
++        //
++        // Если делаешь частичное подавление — используй обёртку/копию инстанса,
++        // не модифицируй поля исходного объекта напрямую.
++    }
